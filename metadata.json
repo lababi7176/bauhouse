@@ -1,0 +1,6 @@
+{
+  "name": "BauHouse Ossona",
+  "description": "Asilo e pensione per cani a Ossona (MI): gestione profilo sanitario, abbonamenti, prenotazioni e diario giornaliero.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,417 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Helpers
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.get('email_verified', false) == true && request.auth.token.get('email', '') == 'lababi7176@gmail.com')
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ---------------------------------------------------------
+    // Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.role in ['CLIENT', 'ADMIN'] &&
+             data.emergencyContact is string && data.emergencyContact.size() <= 150 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDog(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.breed is string && data.breed.size() <= 80 &&
+             data.birthYear is int && data.birthYear >= 1995 && data.birthYear <= 2035 &&
+             data.gender in ['M', 'F'] &&
+             data.size in ['S', 'M', 'L', 'XL'] &&
+             data.neutered is bool &&
+             data.microchipNumber is string && data.microchipNumber.size() <= 40 &&
+             data.vaccineExpiryDate is string && data.vaccineExpiryDate.size() <= 20 &&
+             data.antiparasiticExpiryDate is string && data.antiparasiticExpiryDate.size() <= 20 &&
+             data.allergies is string && data.allergies.size() <= 500 &&
+             data.pathologies is string && data.pathologies.size() <= 500 &&
+             data.behavioralNotes is string && data.behavioralNotes.size() <= 1000 &&
+             data.healthBookletUrl is string && data.healthBookletUrl.size() <= 1000 &&
+             data.photoUrl is string && data.photoUrl.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServicePlan(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.type in ['SINGLE_DAY', 'HALF_DAY', 'BOARDING', 'SUBSCRIPTION'] &&
+             data.creditsIncluded is int && data.creditsIncluded >= 0 && data.creditsIncluded <= 365 &&
+             data.validityDays is int && data.validityDays >= 0 && data.validityDays <= 1095 &&
+             data.priceCents is int && data.priceCents >= 0 && data.priceCents <= 10000000 &&
+             data.xlSurchargeCents is int && data.xlSurchargeCents >= 0 && data.xlSurchargeCents <= 1000000 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserSubscription(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidId(data.planId) &&
+             data.planTitle is string && data.planTitle.size() >= 1 && data.planTitle.size() <= 120 &&
+             data.remainingCredits is int && data.remainingCredits >= 0 && data.remainingCredits <= 365 &&
+             data.expiryDate is string && data.expiryDate.size() <= 20 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             isValidId(data.dogId) &&
+             data.dogName is string && data.dogName.size() >= 1 && data.dogName.size() <= 80 &&
+             data.dogSize in ['S', 'M', 'L', 'XL'] &&
+             data.serviceType in ['SINGLE_DAY', 'HALF_DAY', 'BOARDING', 'SUBSCRIPTION'] &&
+             isValidDateString(data.startDate) &&
+             isValidDateString(data.endDate) &&
+             data.status in ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'] &&
+             (!('paidWithSubscriptionId' in data) || data.paidWithSubscriptionId == null || (data.paidWithSubscriptionId is string && data.paidWithSubscriptionId.size() <= 128)) &&
+             data.totalPriceCents is int && data.totalPriceCents >= 0 && data.totalPriceCents <= 10000000 &&
+             data.extraMedication is bool &&
+             data.notes is string && data.notes.size() <= 1000 &&
+             (!('dailyReportNote' in data) || (data.dailyReportNote is string && data.dailyReportNote.size() <= 1500)) &&
+             (!('dailyReportPhotoUrl' in data) || (data.dailyReportPhotoUrl is string && data.dailyReportPhotoUrl.size() <= 1000)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDailyCapacity(data) {
+      return isValidDateString(data.dateString) &&
+             data.maxDaycareSpots is int && data.maxDaycareSpots >= 0 && data.maxDaycareSpots <= 500 &&
+             data.bookedDaycareSpots is int && data.bookedDaycareSpots >= 0 && data.bookedDaycareSpots <= 500 &&
+             data.maxBoardingSpots is int && data.maxBoardingSpots >= 0 && data.maxBoardingSpots <= 500 &&
+             data.bookedBoardingSpots is int && data.bookedBoardingSpots >= 0 && data.bookedBoardingSpots <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // ---------------------------------------------------------
+    // Collections
+    // ---------------------------------------------------------
+
+    // Admins registry (read own doc or admin; writes locked to server/console)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      // Registration MUST force role == 'CLIENT'
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().role == 'CLIENT' &&
+                       incoming().keys().hasAll(['uid', 'email', 'fullName', 'phone', 'role', 'emergencyContact', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'email', 'fullName', 'phone', 'role', 'emergencyContact', 'createdAt', 'updatedAt']) &&
+                       isValidUser(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUser(incoming()) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().role == existing().role &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['email', 'fullName', 'phone', 'emergencyContact', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // Dogs collection (owner reads/writes own dogs; admin reads/manages all)
+    match /dogs/{dogId} {
+      allow get: if isSignedIn() && isValidId(dogId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.ownerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(dogId) &&
+                       isValidDog(incoming()) &&
+                       (incoming().ownerId == request.auth.uid || isAdmin()) &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'name', 'breed', 'birthYear', 'gender', 'size', 'neutered',
+                         'microchipNumber', 'vaccineExpiryDate', 'antiparasiticExpiryDate',
+                         'allergies', 'pathologies', 'behavioralNotes', 'healthBookletUrl', 'photoUrl',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'name', 'breed', 'birthYear', 'gender', 'size', 'neutered',
+                         'microchipNumber', 'vaccineExpiryDate', 'antiparasiticExpiryDate',
+                         'allergies', 'pathologies', 'behavioralNotes', 'healthBookletUrl', 'photoUrl',
+                         'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(dogId) &&
+                       isValidDog(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'breed', 'birthYear', 'gender', 'size', 'neutered',
+                             'microchipNumber', 'vaccineExpiryDate', 'antiparasiticExpiryDate',
+                             'allergies', 'pathologies', 'behavioralNotes', 'healthBookletUrl', 'photoUrl',
+                             'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(dogId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Services and price plans (all signed-in users read; ONLY ADMIN modifies)
+    match /services_and_plans/{planId} {
+      allow get: if isSignedIn() && isValidId(planId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(planId) &&
+                       isValidServicePlan(incoming()) &&
+                       incoming().keys().hasAll([
+                         'title', 'description', 'type', 'creditsIncluded', 'validityDays',
+                         'priceCents', 'xlSurchargeCents', 'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title', 'description', 'type', 'creditsIncluded', 'validityDays',
+                         'priceCents', 'xlSurchargeCents', 'active', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isAdmin() &&
+                       isValidId(planId) &&
+                       isValidServicePlan(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'description', 'type', 'creditsIncluded', 'validityDays',
+                         'priceCents', 'xlSurchargeCents', 'active', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(planId);
+    }
+
+    // User subscriptions / carnets
+    match /user_subscriptions/{subscriptionId} {
+      allow get: if isSignedIn() && isValidId(subscriptionId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(subscriptionId) &&
+                       isValidUserSubscription(incoming()) &&
+                       incoming().keys().hasAll([
+                         'userId', 'planId', 'planTitle', 'remainingCredits', 'expiryDate', 'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'planId', 'planTitle', 'remainingCredits', 'expiryDate', 'active', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().userId == request.auth.uid &&
+                           incoming().active == true &&
+                           exists(/databases/$(database)/documents/services_and_plans/$(incoming().planId)) &&
+                           get(/databases/$(database)/documents/services_and_plans/$(incoming().planId)).data.active == true &&
+                           incoming().remainingCredits == get(/databases/$(database)/documents/services_and_plans/$(incoming().planId)).data.creditsIncluded
+                         )
+                       );
+
+      // ADMIN can edit/refund; CLIENT can only decrement own active subscription by 1 credit inside a booking transaction
+      allow update: if isSignedIn() &&
+                       isValidId(subscriptionId) &&
+                       isValidUserSubscription(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'planTitle', 'remainingCredits', 'expiryDate', 'active', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().active == true &&
+                           existing().remainingCredits >= 1 &&
+                           incoming().remainingCredits == existing().remainingCredits - 1 &&
+                           incoming().active == (incoming().remainingCredits > 0) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'remainingCredits', 'active', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(subscriptionId);
+    }
+
+    // Daily capacity (all signed-in users read availability; ADMIN sets caps, CLIENT transactions can reserve +1 spot within max)
+    match /daily_capacity/{dateString} {
+      allow get: if isSignedIn() && isValidDateString(dateString);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidDateString(dateString) &&
+                       isValidDailyCapacity(incoming()) &&
+                       incoming().dateString == dateString &&
+                       incoming().keys().hasAll([
+                         'dateString', 'maxDaycareSpots', 'bookedDaycareSpots',
+                         'maxBoardingSpots', 'bookedBoardingSpots', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'dateString', 'maxDaycareSpots', 'bookedDaycareSpots',
+                         'maxBoardingSpots', 'bookedBoardingSpots', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().maxDaycareSpots == 15 &&
+                           incoming().maxBoardingSpots == 8 &&
+                           (
+                             (incoming().bookedDaycareSpots == 1 && incoming().bookedBoardingSpots == 0) ||
+                             (incoming().bookedDaycareSpots == 0 && incoming().bookedBoardingSpots == 1)
+                           )
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidDateString(dateString) &&
+                       isValidDailyCapacity(incoming()) &&
+                       incoming().dateString == existing().dateString &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'maxDaycareSpots', 'bookedDaycareSpots',
+                             'maxBoardingSpots', 'bookedBoardingSpots', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           incoming().maxDaycareSpots == existing().maxDaycareSpots &&
+                           incoming().maxBoardingSpots == existing().maxBoardingSpots &&
+                           incoming().bookedDaycareSpots <= existing().maxDaycareSpots &&
+                           incoming().bookedBoardingSpots <= existing().maxBoardingSpots &&
+                           (
+                             (incoming().bookedDaycareSpots == existing().bookedDaycareSpots + 1 &&
+                              incoming().bookedBoardingSpots == existing().bookedBoardingSpots) ||
+                             (incoming().bookedBoardingSpots == existing().bookedBoardingSpots + 1 &&
+                              incoming().bookedDaycareSpots == existing().bookedDaycareSpots)
+                           ) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'bookedDaycareSpots', 'bookedBoardingSpots', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidDateString(dateString);
+    }
+
+    // Bookings collection
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       isValidBooking(incoming()) &&
+                       incoming().keys().hasAll([
+                         'userId', 'userName', 'dogId', 'dogName', 'dogSize', 'serviceType',
+                         'startDate', 'endDate', 'status', 'totalPriceCents', 'extraMedication',
+                         'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'userName', 'dogId', 'dogName', 'dogSize', 'serviceType',
+                         'startDate', 'endDate', 'status', 'paidWithSubscriptionId', 'totalPriceCents',
+                         'extraMedication', 'notes', 'dailyReportNote', 'dailyReportPhotoUrl',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().userId == request.auth.uid &&
+                           incoming().status == 'PENDING' &&
+                           (!('dailyReportNote' in incoming()) || incoming().dailyReportNote == '') &&
+                           (!('dailyReportPhotoUrl' in incoming()) || incoming().dailyReportPhotoUrl == '') &&
+                           exists(/databases/$(database)/documents/dogs/$(incoming().dogId)) &&
+                           get(/databases/$(database)/documents/dogs/$(incoming().dogId)).data.ownerId == request.auth.uid
+                         )
+                       );
+
+      allow update: if isSignedIn() &&
+                       isValidId(bookingId) &&
+                       isValidBooking(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'paidWithSubscriptionId', 'totalPriceCents',
+                             'extraMedication', 'notes', 'dailyReportNote', 'dailyReportPhotoUrl', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().status == 'PENDING' &&
+                           incoming().status == 'CANCELLED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+  }
+}

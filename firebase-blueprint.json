@@ -1,0 +1,439 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Profilo utente (proprietario CLIENT o gestore ADMIN).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID dell'utente."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Indirizzo email dell'utente."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nome e cognome completo."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Numero di telefono principale."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["CLIENT", "ADMIN"],
+          "description": "Ruolo applicativo. Alla registrazione è sempre CLIENT."
+        },
+        "emergencyContact": {
+          "type": "string",
+          "description": "Contatto di emergenza secondario (nome e telefono)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di creazione (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di ultimo aggiornamento (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["uid", "email", "fullName", "phone", "role", "emergencyContact", "createdAt", "updatedAt"]
+    },
+    "Dog": {
+      "title": "Dog",
+      "description": "Profilo anagrafico e sanitario del cane.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID del proprietario."
+        },
+        "name": {
+          "type": "string",
+          "description": "Nome del cane."
+        },
+        "breed": {
+          "type": "string",
+          "description": "Razza del cane."
+        },
+        "birthYear": {
+          "type": "integer",
+          "description": "Anno di nascita."
+        },
+        "gender": {
+          "type": "string",
+          "enum": ["M", "F"],
+          "description": "Sesso del cane (M o F)."
+        },
+        "size": {
+          "type": "string",
+          "enum": ["S", "M", "L", "XL"],
+          "description": "Taglia del cane."
+        },
+        "neutered": {
+          "type": "boolean",
+          "description": "Indica se il cane è sterilizzato/castrato."
+        },
+        "microchipNumber": {
+          "type": "string",
+          "description": "Numero di microchip anagrafe canina."
+        },
+        "vaccineExpiryDate": {
+          "type": "string",
+          "description": "Scadenza vaccini in formato YYYY-MM-DD."
+        },
+        "antiparasiticExpiryDate": {
+          "type": "string",
+          "description": "Scadenza antiparassitario in formato YYYY-MM-DD."
+        },
+        "allergies": {
+          "type": "string",
+          "description": "Eventuali allergie alimentari o ambientali."
+        },
+        "pathologies": {
+          "type": "string",
+          "description": "Patologie o terapie in corso."
+        },
+        "behavioralNotes": {
+          "type": "string",
+          "description": "Note comportamentali e socializzazione."
+        },
+        "healthBookletUrl": {
+          "type": "string",
+          "description": "URL Firebase Storage del libretto sanitario (PDF/JPG)."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "URL Firebase Storage della foto profilo del cane."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di creazione (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di ultimo aggiornamento (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "breed",
+        "birthYear",
+        "gender",
+        "size",
+        "neutered",
+        "microchipNumber",
+        "vaccineExpiryDate",
+        "antiparasiticExpiryDate",
+        "allergies",
+        "pathologies",
+        "behavioralNotes",
+        "healthBookletUrl",
+        "photoUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ServicePlan": {
+      "title": "ServicePlan",
+      "description": "Voce del listino servizi e abbonamenti BauHouse Ossona (prezzi in centesimi).",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Titolo commerciale del servizio o pacchetto."
+        },
+        "description": {
+          "type": "string",
+          "description": "Descrizione dettagliata del servizio."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["SINGLE_DAY", "HALF_DAY", "BOARDING", "SUBSCRIPTION"],
+          "description": "Tipologia servizio."
+        },
+        "creditsIncluded": {
+          "type": "integer",
+          "description": "Numero di ingressi asilo inclusi."
+        },
+        "validityDays": {
+          "type": "integer",
+          "description": "Durata di validità in giorni."
+        },
+        "priceCents": {
+          "type": "integer",
+          "description": "Prezzo base in centesimi (Long)."
+        },
+        "xlSurchargeCents": {
+          "type": "integer",
+          "description": "Supplemento taglia XL in centesimi (Long)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Visibilità nel listino attivo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di creazione (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di ultimo aggiornamento (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "type",
+        "creditsIncluded",
+        "validityDays",
+        "priceCents",
+        "xlSurchargeCents",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSubscription": {
+      "title": "UserSubscription",
+      "description": "Carnet o abbonamento acquistato dal cliente.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del proprietario."
+        },
+        "planId": {
+          "type": "string",
+          "description": "ID del piano in services_and_plans."
+        },
+        "planTitle": {
+          "type": "string",
+          "description": "Nome del piano al momento dell'acquisto."
+        },
+        "remainingCredits": {
+          "type": "integer",
+          "description": "Ingressi residui."
+        },
+        "expiryDate": {
+          "type": "string",
+          "description": "Data di scadenza YYYY-MM-DD."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Stato di validità dell'abbonamento."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di creazione (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di ultimo aggiornamento (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "planId", "planTitle", "remainingCredits", "expiryDate", "active", "createdAt", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Prenotazione asilo o pensione con eventuale diario giornaliero.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID del cliente."
+        },
+        "userName": {
+          "type": "string",
+          "description": "Nome del cliente."
+        },
+        "dogId": {
+          "type": "string",
+          "description": "ID del cane prenotato."
+        },
+        "dogName": {
+          "type": "string",
+          "description": "Nome del cane."
+        },
+        "dogSize": {
+          "type": "string",
+          "enum": ["S", "M", "L", "XL"],
+          "description": "Taglia del cane."
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["SINGLE_DAY", "HALF_DAY", "BOARDING", "SUBSCRIPTION"],
+          "description": "Tipologia di servizio prenotato."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Data inizio YYYY-MM-DD."
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Data fine YYYY-MM-DD."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"],
+          "description": "Stato della prenotazione."
+        },
+        "paidWithSubscriptionId": {
+          "type": "string",
+          "description": "ID opzionale dell'abbonamento usato per scalare l'ingresso."
+        },
+        "totalPriceCents": {
+          "type": "integer",
+          "description": "Totale calcolato in centesimi."
+        },
+        "extraMedication": {
+          "type": "boolean",
+          "description": "Extra somministrazione farmaci / dieta speciale (+500 centesimi)."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Note del proprietario per la giornata."
+        },
+        "dailyReportNote": {
+          "type": "string",
+          "description": "Aggiornamento giornaliero compilato dall'ADMIN (pappa/giochi/riposo)."
+        },
+        "dailyReportPhotoUrl": {
+          "type": "string",
+          "description": "URL Firebase Storage della foto del diario giornaliero."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di creazione (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di ultimo aggiornamento (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "dogId",
+        "dogName",
+        "dogSize",
+        "serviceType",
+        "startDate",
+        "endDate",
+        "status",
+        "totalPriceCents",
+        "extraMedication",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DailyCapacity": {
+      "title": "DailyCapacity",
+      "description": "Capienza giornaliera asilo e pensione indicizzata per YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "dateString": {
+          "type": "string",
+          "description": "Data in formato YYYY-MM-DD."
+        },
+        "maxDaycareSpots": {
+          "type": "integer",
+          "description": "Posti massimi asilo."
+        },
+        "bookedDaycareSpots": {
+          "type": "integer",
+          "description": "Posti occupati asilo."
+        },
+        "maxBoardingSpots": {
+          "type": "integer",
+          "description": "Posti massimi pensione."
+        },
+        "bookedBoardingSpots": {
+          "type": "integer",
+          "description": "Posti occupati pensione."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di creazione (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp di ultimo aggiornamento (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "dateString",
+        "maxDaycareSpots",
+        "bookedDaycareSpots",
+        "maxBoardingSpots",
+        "bookedBoardingSpots",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Registro UID amministratori autorizzati.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID amministratore."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email amministratore."
+        }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Elenco amministratori autorizzati della struttura BauHouse Ossona."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Profili utente (CLIENT e ADMIN)."
+    },
+    "/dogs/{dogId}": {
+      "schema": { "$ref": "#/entities/Dog" },
+      "description": "Schede sanitarie dei cani associate al proprietario tramite ownerId."
+    },
+    "/services_and_plans/{planId}": {
+      "schema": { "$ref": "#/entities/ServicePlan" },
+      "description": "Listino servizi asilo, pensione e abbonamenti gestito dall'ADMIN."
+    },
+    "/user_subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/UserSubscription" },
+      "description": "Abbonamenti e carnet attivi acquistati dai clienti."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Prenotazioni giornaliere e soggiorni con diario giornaliero."
+    },
+    "/daily_capacity/{dateString}": {
+      "schema": { "$ref": "#/entities/DailyCapacity" },
+      "description": "Disponibilità giornaliera asilo e pensione per data YYYY-MM-DD."
+    }
+  }
+}
