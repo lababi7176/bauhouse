@@ -54,6 +54,52 @@ class AuthViewModel(
         }
     }
 
+    fun signInWithEmail(email: String, password: String) {
+        if (email.isBlank() || password.isBlank()) {
+            _sessionState.value = AuthSessionState.Unauthenticated("Inserisci email e password.")
+            return
+        }
+        _isSigningIn.value = true
+        authRepository.signInWithEmail(
+            email = email,
+            password = password,
+            onAuthSuccess = { user ->
+                _isSigningIn.value = false
+                viewModelScope.launch { resolveUserSession(user) }
+            },
+            onAuthError = { message ->
+                _isSigningIn.value = false
+                _sessionState.value = AuthSessionState.Unauthenticated(errorMessage = message)
+            },
+            scope = viewModelScope
+        )
+    }
+
+    fun registerWithEmail(email: String, password: String) {
+        if (email.isBlank() || password.isBlank()) {
+            _sessionState.value = AuthSessionState.Unauthenticated("Inserisci email e password.")
+            return
+        }
+        if (password.length < 6) {
+            _sessionState.value = AuthSessionState.Unauthenticated("La password deve avere almeno 6 caratteri.")
+            return
+        }
+        _isSigningIn.value = true
+        authRepository.registerWithEmail(
+            email = email,
+            password = password,
+            onAuthSuccess = { user ->
+                _isSigningIn.value = false
+                viewModelScope.launch { resolveUserSession(user) }
+            },
+            onAuthError = { message ->
+                _isSigningIn.value = false
+                _sessionState.value = AuthSessionState.Unauthenticated(errorMessage = message)
+            },
+            scope = viewModelScope
+        )
+    }
+
     fun attemptAutoSignIn(context: Context) {
         val credentialManager = CredentialManager.create(context)
         authRepository.attemptAutoSignIn(
@@ -130,3 +176,4 @@ class AuthViewModel(
         )
     }
 }
+
