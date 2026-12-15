@@ -13,7 +13,7 @@ object WhatsAppHelper {
     const val BAUHOUSE_WHATSAPP_PHONE = "+393343679633"
     private const val WHATSAPP_DIGITS_ONLY = "393343679633"
 
-    fun buildSupportMessage(
+    ffun buildSupportMessage(
         ownerName: String,
         dogName: String? = null,
         bookingId: String? = null,
@@ -22,15 +22,15 @@ object WhatsAppHelper {
         val parts = mutableListOf<String>()
         parts += "Ciao BauHouse Ossona! Sono ${ownerName.ifBlank { "un cliente" }}."
         if (!dogName.isNullOrBlank()) {
-            parts += "Cane: $dogName."
+            parts += "Il mio cane è $dogName."
         }
         if (!bookingId.isNullOrBlank()) {
-            parts += "Rif. prenotazione: #$bookingId."
+            parts += "Prenotazione #$bookingId."
         }
         if (!customTopic.isNullOrBlank()) {
             parts += customTopic
         } else {
-            parts += "Avrei bisogno di informazioni."
+            parts += "Vorrei avere informazioni su asilo/pensione."
         }
         return parts.joinToString(" ")
     }
@@ -50,10 +50,9 @@ object WhatsAppHelper {
             customTopic = customTopic
         )
         val encodedText = URLEncoder.encode(message, Charsets.UTF_8.name())
-        val waUri = Uri.parse("https://wa.me/$WHATSAPP_DIGITS_ONLY?text=$encodedText")
+        val waUri = Uri.parse("https://wa.me")
         val activity = context.findHostActivity()
 
-        // Try native WhatsApp app first, then fall back to browser wa.me link
         val appIntent = Intent(Intent.ACTION_VIEW, waUri).apply {
             setPackage("com.whatsapp")
             if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -62,7 +61,6 @@ object WhatsAppHelper {
             (activity ?: context).startActivity(appIntent)
             return
         } catch (_: ActivityNotFoundException) {
-            // Fall through to WhatsApp Business or web browser
         }
 
         val businessIntent = Intent(Intent.ACTION_VIEW, waUri).apply {
@@ -73,7 +71,6 @@ object WhatsAppHelper {
             (activity ?: context).startActivity(businessIntent)
             return
         } catch (_: ActivityNotFoundException) {
-            // Fall through to web browser
         }
 
         val browserIntent = Intent(Intent.ACTION_VIEW, waUri).apply {
@@ -85,6 +82,13 @@ object WhatsAppHelper {
             onError("Nessuna app WhatsApp o browser disponibile per aprire la chat.")
         }
     }
+
+    private tailrec fun Context?.findHostActivity(): Activity? = when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findHostActivity()
+        else -> null
+    }
+}
 
     private tailrec fun Context?.findHostActivity(): Activity? = when (this) {
         is Activity -> this
