@@ -61,15 +61,21 @@ fun AppNavHost(
             }
         }
 
-        is AuthSessionState.Unauthenticated -> {
-            AuthScreen(
-                isSigningIn = isSigningIn,
-                errorMessage = session.errorMessage,
-                onAttemptAutoSignIn = { authViewModel.attemptAutoSignIn(context) },
-                onGoogleSignInClick = { authViewModel.signInWithGoogle(context) },
-                modifier = modifier
-            )
-        }
+       is AuthSessionState.Unauthenticated -> {
+         AuthScreen(
+             isSigningIn = isSigningIn,
+             errorMessage = session.errorMessage,
+             onAttemptAutoSignIn = { authViewModel.attemptAutoSignIn(context) },
+             onGoogleSignInClick = { authViewModel.signInWithGoogle(context) },
+             onEmailSignInClick = { email, password ->
+                 authViewModel.signInWithEmail(email, password)
+             },
+             onEmailRegisterClick = { email, password ->
+                 authViewModel.registerWithEmail(email, password)
+             },
+             modifier = modifier
+         )
+     }
 
         is AuthSessionState.Authenticated -> {
             val uid = session.user.uid
