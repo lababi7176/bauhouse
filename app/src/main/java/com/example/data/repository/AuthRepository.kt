@@ -15,6 +15,10 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.CancellationException
@@ -39,6 +43,64 @@ class AuthRepository(
         }
         auth.addAuthStateListener(listener)
         awaitClose { auth.removeAuthStateListener(listener) }
+    }
+
+    fun signInWithEmail(
+        email: String,
+        password: String,
+        onAuthSuccess: (FirebaseUser) -> Unit,
+        onAuthError: (String) -> Unit,
+        scope: CoroutineScope
+    ) {
+        scope.launch {
+            try {
+                val result = auth.signInWithEmailAndPassword(email.trim(), password).await()
+                val user = result.user ?: auth.currentUser
+                if (user != null) {
+                    onAuthSuccess(user)
+                } else {
+                    onAuthError("Accesso completato ma utente non disponibile.")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: FirebaseAuthInvalidUserException) {
+                onAuthError("Nessun account trovato con questa email. Registrati prima.")
+            } catch (e: FirebaseAuthInvalidCredentialsException) {
+                onAuthError("Email o password non corretti.")
+            } catch (e: Exception) {
+                onAuthError(e.localizedMessage ?: "Accesso con email non riuscito.")
+            }
+        }
+    }
+
+    fun registerWithEmail(
+        email: String,
+        password: String,
+        onAuthSuccess: (FirebaseUser) -> Unit,
+        onAuthError: (String) -> Unit,
+        scope: CoroutineScope
+    ) {
+        scope.launch {
+            try {
+                val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+                val user = result.user ?: auth.currentUser
+                if (user != null) {
+                    onAuthSuccess(user)
+                } else {
+                    onAuthError("Registrazione completata ma utente non disponibile.")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: FirebaseAuthWeakPasswordException) {
+                onAuthError("La password deve contenere almeno 6 caratteri.")
+            } catch (e: FirebaseAuthInvalidCredentialsException) {
+                onAuthError("Inserisci un indirizzo email valido.")
+            } catch (e: FirebaseAuthUserCollisionException) {
+                onAuthError("Questa email è già registrata. Prova ad accedere.")
+            } catch (e: Exception) {
+                onAuthError(e.localizedMessage ?: "Registrazione non riuscita.")
+            }
+        }
     }
 
     fun attemptAutoSignIn(
@@ -175,3 +237,7 @@ class AuthRepository(
         else -> null
     }
 }
+
+
+       
+   
