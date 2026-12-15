@@ -10,8 +10,8 @@ import java.net.URLEncoder
 
 object WhatsAppHelper {
 
-    const val BAUHOUSE_WHATSAPP_PHONE = "+393330000000"
-    private const val WHATSAPP_DIGITS_ONLY = "393330000000"
+    const val BAUHOUSE_WHATSAPP_PHONE = "+393343679633"
+    private const val WHATSAPP_DIGITS_ONLY = "393343679633"
 
     fun buildSupportMessage(
         ownerName: String,
