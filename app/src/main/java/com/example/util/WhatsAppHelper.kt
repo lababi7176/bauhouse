@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
-import java.net.URLEncoder
 
 object WhatsAppHelper {
 
@@ -49,11 +48,16 @@ object WhatsAppHelper {
             bookingId = bookingId,
             customTopic = customTopic
         )
-        val encodedText = URLEncoder.encode(message, Charsets.UTF_8.name())
-        val waUri = Uri.parse("https://wa.me")
         val activity = context.findHostActivity()
 
-        val appIntent = Intent(Intent.ACTION_VIEW, waUri).apply {
+        val nativeUri = Uri.Builder()
+            .scheme("whatsapp")
+            .authority("send")
+            .appendQueryParameter("phone", WHATSAPP_DIGITS_ONLY)
+            .appendQueryParameter("text", message)
+            .build()
+
+        val appIntent = Intent(Intent.ACTION_VIEW, nativeUri).apply {
             setPackage("com.whatsapp")
             if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -63,7 +67,7 @@ object WhatsAppHelper {
         } catch (_: ActivityNotFoundException) {
         }
 
-        val businessIntent = Intent(Intent.ACTION_VIEW, waUri).apply {
+        val businessIntent = Intent(Intent.ACTION_VIEW, nativeUri).apply {
             setPackage("com.whatsapp.w4b")
             if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -73,7 +77,15 @@ object WhatsAppHelper {
         } catch (_: ActivityNotFoundException) {
         }
 
-        val browserIntent = Intent(Intent.ACTION_VIEW, waUri).apply {
+        val webUri = Uri.Builder()
+            .scheme("https")
+            .authority("api" + ".whatsapp.com")
+            .appendPath("send")
+            .appendQueryParameter("phone", WHATSAPP_DIGITS_ONLY)
+            .appendQueryParameter("text", message)
+            .build()
+
+        val browserIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
             if (activity == null) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         try {
@@ -89,4 +101,5 @@ object WhatsAppHelper {
         else -> null
     }
 }
+
 
