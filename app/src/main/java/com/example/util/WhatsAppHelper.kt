@@ -13,7 +13,7 @@ object WhatsAppHelper {
     const val BAUHOUSE_WHATSAPP_PHONE = "+393343679633"
     private const val WHATSAPP_DIGITS_ONLY = "393343679633"
 
-    ffun buildSupportMessage(
+    fun buildSupportMessage(
         ownerName: String,
         dogName: String? = null,
         bookingId: String? = null,
@@ -89,6 +89,7 @@ object WhatsAppHelper {
         else -> null
     }
 }
+
 
     private tailrec fun Context?.findHostActivity(): Activity? = when (this) {
         is Activity -> this
