@@ -90,10 +90,3 @@ object WhatsAppHelper {
     }
 }
 
-
-    private tailrec fun Context?.findHostActivity(): Activity? = when (this) {
-        is Activity -> this
-        is ContextWrapper -> baseContext.findHostActivity()
-        else -> null
-    }
-}
